@@ -10,9 +10,21 @@ export async function renderResidentRequests(main, properties, person) {
   const list = el('div', {});
   const message = el('p', { role: 'status' });
   const button = el('button', { type: 'button', class: 'update-button', disabled: !properties.length }, 'Новая заявка');
-  const property = el('select', { required: true }, [
-    ...(properties.length === 1 ? [] : [el('option', { value: '' }, 'Выберите помещение')]),
-    ...properties.map((p) => el('option', { value: p.id }, `${p.kind_name} № ${p.number} · ${p.address}`)),
+  const propertyChecks = properties.map((p, index) => el('input', {
+    type: 'checkbox', value: p.id, checked: index === 0,
+  }));
+  function syncProperties() {
+    const selected = propertyChecks.filter((input) => input.checked);
+    for (const input of propertyChecks) input.disabled = input.checked && selected.length === 1;
+  }
+  for (const input of propertyChecks) input.addEventListener('change', syncProperties);
+  syncProperties();
+  const propertyField = el('fieldset', { class: 'resident-request-properties' }, [
+    el('legend', {}, 'Помещения'),
+    el('p', {}, 'Выберите хотя бы одно помещение.'),
+    ...properties.map((p, index) => el('label', {}, [
+      propertyChecks[index], `${p.kind_name} № ${p.number} · ${p.address}`,
+    ])),
   ]);
   const description = el('textarea', { required: true, maxlength: 4000, rows: 4 });
   const phone = el('input', { type: 'tel', autocomplete: 'tel', required: true, placeholder: '+7 900 000 00 00', inputmode: 'numeric', pattern: '\\+7 [0-9]{3} [0-9]{3} [0-9]{2} [0-9]{2}', value: person?.phones?.[0] || '' });
@@ -34,7 +46,7 @@ export async function renderResidentRequests(main, properties, person) {
   const submit = el('button', { type: 'submit', class: 'update-button' }, 'Отправить заявку');
   const error = el('p', { role: 'alert' });
   const form = el('form', { class: 'resident-request-form', hidden: true }, [
-    el('label', {}, ['Помещение', property]),
+    propertyField,
     el('label', {}, ['Описание', description]),
     el('label', {}, ['Телефон для связи', phone]),
     methods,
@@ -47,20 +59,23 @@ export async function renderResidentRequests(main, properties, person) {
   button.addEventListener('click', () => { form.hidden = !form.hidden; if (!form.hidden) description.focus(); });
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
+    const premisesIds = propertyChecks.filter((input) => input.checked).map((input) => Number(input.value));
+    if (!premisesIds.length) return;
     submit.disabled = true;
     error.textContent = '';
     try {
       const { id } = await api('/requests', { method: 'POST', body: {
-        premises_id: Number(property.value), description: description.value, phone: phone.value,
+        premises_ids: premisesIds, description: description.value, phone: phone.value,
         channel: new FormData(form).get('channel'), handle: handle.value, available_from: from.value, available_to: to.value, urgent: urgent.checked,
       } });
       form.reset();
+      syncProperties();
       handleField.hidden = true;
       form.hidden = true;
       message.textContent = `Заявка № ${id} отправлена.`;
       await load();
     } catch (e) {
-      error.textContent = e.status === 404 ? 'Помещение недоступно для подачи заявки.' : e.message;
+      error.textContent = e.status === 404 ? 'Одно из выбранных помещений недоступно для подачи заявки.' : e.message;
     } finally { submit.disabled = false; }
   });
   main.append(el('h1', {}, 'Заявки в ТСН'), button, message, form, list);
@@ -79,7 +94,8 @@ export async function renderResidentRequests(main, properties, person) {
             ]),
             r.urgent ? ' · Срочно' : '',
           ]),
-          el('p', {}, `${new Date(r.created_at).toLocaleDateString('ru-RU', { timeZone: 'Europe/Moscow' })} · ${r.premises_kind} № ${r.premises_number} · ${r.address}`),
+          el('p', {}, `${new Date(r.created_at).toLocaleDateString('ru-RU', { timeZone: 'Europe/Moscow' })}`),
+          ...(r.properties ?? [r]).map((p) => el('p', {}, `${p.premises_kind} № ${p.premises_number} · ${p.address}`)),
           el('p', { class: 'resident-request-text' }, r.description),
           el('p', {}, `${/^7\d{10}$/.test(r.phone) ? formatGatePhone(r.phone) : '+' + r.phone} · ${channels[r.channel]}${r.handle ? ' · ' + r.handle : ''}${time}`),
           r.rejection_comment ? el('p', { class: 'resident-request-text' }, `Комментарий ТСН: ${r.rejection_comment}`) : null,
