@@ -1,3 +1,4 @@
+import { renderResidentRequests } from './residentRequests.js';
 import { renderGateAccess } from './gate.js';
 import { renderVehicles } from './vehicles.js';
 import { api } from './api.js';
@@ -116,6 +117,7 @@ function shell(page, data, hasMeters, defaultRoute) {
     ...beforeGate.map(navLink),
     el('div', { class: 'nav-group-title' }, 'Двор и паркинг'),
     navLink(['access', 'Заявки']), navLink(['vehicles', 'Автомобили']),
+    navLink(['requests', 'Заявки в ТСН']),
     navLink(['profile', 'Профиль']),
   ]));
   const fullName = [data.person.last_name, data.person.first_name, data.person.middle_name].filter(Boolean).join(' ');
@@ -188,11 +190,12 @@ async function render() {
     const [properties, meters, windows, debts] = await Promise.all([api('/properties'), api('/meters'), api('/windows'), api('/debts')]);
     if (id !== generation) return;
     const defaultPage = 'debts';
-    const page = ['debts', 'meters', 'properties', 'profile', 'access', 'vehicles'].includes(requested) ? requested : defaultPage;
+    const page = ['debts', 'meters', 'properties', 'profile', 'access', 'vehicles', 'requests'].includes(requested) ? requested : defaultPage;
     if (requested === 'home') history.replaceState(null, '', `#${page}`);
     const main = shell(page, me, meters.length > 0, defaultPage);
     if (page === 'debts') renderDebts(main, debts);
     else if (page === 'access') await renderGateAccess(main, me, shellEvents.signal);
+    else if (page === 'requests') await renderResidentRequests(main, properties, me.person);
     else if (page === 'vehicles') await renderVehicles(main);
     else if (page === 'profile') renderProfile(main, me);
     else if (page === 'properties') renderProperties(main, properties, meters);
