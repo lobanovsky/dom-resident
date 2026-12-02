@@ -263,3 +263,7 @@ select { font: inherit; }
 .resident-request-status.is-in_progress { background: #fff1db; color: #87450a; }
 .resident-request-status.is-done { background: #e6f4ea; color: #22623c; }
 .resident-request-status.is-rejected { background: #fce8e7; color: #9c2923; }
+
+.nav-link, .nav-group-title { display: flex; align-items: center; gap: 8px; }
+.nav-icon { display: inline-flex; width: 18px; height: 18px; flex: 0 0 18px; }
+.nav-icon svg { width: 100%; height: 100%; }

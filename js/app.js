@@ -1,3 +1,4 @@
+import { navIcon } from './navIcons.js';
 import { renderResidentRequests } from './residentRequests.js';
 import { renderGateAccess } from './gate.js';
 import { renderVehicles } from './vehicles.js';
@@ -108,14 +109,14 @@ function shell(page, data, hasMeters, defaultRoute) {
   const close = button('×', () => setOpen(false), 'menu-close'); close.setAttribute('aria-label', 'Закрыть меню');
   const backdrop = button('', () => setOpen(false), 'menu-backdrop'); backdrop.setAttribute('aria-label', 'Закрыть меню');
   const beforeGate = [['meters', 'Показания'], ['properties', 'Недвижимость']].filter(([route]) => route !== 'meters' || hasMeters);
-  const navLink = ([route, title]) => link(title, route, {
+  const navLink = ([route, title]) => link([navIcon(route), title], route, {
     class: `${route === 'debts' ? 'nav-link nav-link-debt' : 'nav-link'}${page === route ? ' active' : ''}`, 'aria-current': page === route ? 'page' : null, onclick: () => setOpen(false, false),
   });
   sidebar.append(el('div', { class: 'sidebar-heading' }, [brand(defaultRoute), close]), el('nav', {}, [
-    el('div', { class: 'nav-group-title' }, 'Финансы'),
+    el('div', { class: 'nav-group-title' }, [navIcon('finance'), 'Финансы']),
     navLink(['debts', 'Задолженность']),
     ...beforeGate.map(navLink),
-    el('div', { class: 'nav-group-title' }, 'Двор и паркинг'),
+    el('div', { class: 'nav-group-title' }, [navIcon('gate'), 'Двор и паркинг']),
     navLink(['access', 'Заявки']), navLink(['vehicles', 'Автомобили']),
     navLink(['requests', 'Заявки в ТСН']),
     navLink(['profile', 'Профиль']),
