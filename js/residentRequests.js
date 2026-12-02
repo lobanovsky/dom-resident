@@ -1,38 +1,47 @@
 import { api } from './api.js';
 import { el } from './dom.js';
+import { bindGatePhone, formatGatePhone } from './gateForm.js';
 
 const statuses = { new: 'Новая', in_progress: 'В работе', done: 'Выполнена', rejected: 'Отклонена' };
-const channels = { phone: 'Телефон', whatsapp: 'WhatsApp', telegram: 'Telegram', max: 'MAX' };
+const icons = { new: '●', in_progress: '◷', done: '✓', rejected: '✕' };
+const channels = { phone: 'Телефон', whatsapp: 'WhatsApp', telegram: 'Telegram', max: 'MAX', any: 'Неважно' };
 
 export async function renderResidentRequests(main, properties, person) {
   const list = el('div', {});
   const message = el('p', { role: 'status' });
-  const button = el('button', { type: 'button', class: 'btn', disabled: !properties.length }, 'Новая заявка');
+  const button = el('button', { type: 'button', class: 'update-button', disabled: !properties.length }, 'Новая заявка');
   const property = el('select', { required: true }, [
     ...(properties.length === 1 ? [] : [el('option', { value: '' }, 'Выберите помещение')]),
     ...properties.map((p) => el('option', { value: p.id }, `${p.kind_name} № ${p.number} · ${p.address}`)),
   ]);
   const description = el('textarea', { required: true, maxlength: 4000, rows: 4 });
-  const phone = el('input', { type: 'tel', autocomplete: 'tel', required: true, value: person?.phones?.[0] || '' });
-  const channel = el('select', {}, Object.entries(channels).map(([value, name]) => el('option', { value }, name)));
+  const phone = el('input', { type: 'tel', autocomplete: 'tel', required: true, placeholder: '+7 900 000 00 00', inputmode: 'numeric', pattern: '\\+7 [0-9]{3} [0-9]{3} [0-9]{2} [0-9]{2}', value: person?.phones?.[0] || '' });
+  bindGatePhone(phone);
+  phone.defaultValue = phone.value;
   const handle = el('input', { maxlength: 120 });
   const handleField = el('label', { hidden: true }, ['Имя пользователя в мессенджере (необязательно)', handle]);
-  channel.addEventListener('change', () => { handleField.hidden = channel.value === 'phone'; });
+  const methods = el('fieldset', {}, [
+    el('legend', {}, 'Предпочтительный способ связи'),
+    el('div', { class: 'resident-request-methods' }, Object.entries(channels).map(([value, name]) =>
+      el('label', {}, [el('input', {
+        type: 'radio', name: 'channel', value, checked: value === 'phone',
+        onchange: () => { handleField.hidden = value === 'phone' || value === 'any'; },
+      }), name]))),
+  ]);
   const from = el('input', { type: 'time' });
   const to = el('input', { type: 'time' });
   const urgent = el('input', { type: 'checkbox' });
-  const submit = el('button', { type: 'submit', class: 'btn' }, 'Отправить заявку');
+  const submit = el('button', { type: 'submit', class: 'update-button' }, 'Отправить заявку');
   const error = el('p', { role: 'alert' });
   const form = el('form', { class: 'resident-request-form', hidden: true }, [
     el('label', {}, ['Помещение', property]),
     el('label', {}, ['Описание', description]),
     el('label', {}, ['Телефон для связи', phone]),
-    el('label', {}, ['Предпочтительный способ связи', channel]),
+    methods,
     handleField,
-    el('fieldset', {}, [el('legend', {}, 'Удобное время по Москве (необязательно)'),
+    el('fieldset', { class: 'resident-request-hours' }, [el('legend', {}, 'Удобное время по Москве'),
       el('label', {}, ['С', from]), el('label', {}, ['До', to])]),
     el('label', { class: 'resident-request-urgent' }, [urgent, 'Срочно']),
-    el('p', {}, 'При протечке или другой аварии сразу звоните в аварийную службу.'),
     error, submit,
   ]);
   button.addEventListener('click', () => { form.hidden = !form.hidden; if (!form.hidden) description.focus(); });
@@ -43,7 +52,7 @@ export async function renderResidentRequests(main, properties, person) {
     try {
       const { id } = await api('/requests', { method: 'POST', body: {
         premises_id: Number(property.value), description: description.value, phone: phone.value,
-        channel: channel.value, handle: handle.value, available_from: from.value, available_to: to.value, urgent: urgent.checked,
+        channel: new FormData(form).get('channel'), handle: handle.value, available_from: from.value, available_to: to.value, urgent: urgent.checked,
       } });
       form.reset();
       handleField.hidden = true;
@@ -63,10 +72,16 @@ export async function renderResidentRequests(main, properties, person) {
       for (const r of items) {
         const time = r.available_from ? ` · ${r.available_from.slice(0, 5)}–${r.available_to.slice(0, 5)} МСК` : '';
         list.append(el('article', { class: 'resident-request-card' }, [
-          el('h2', {}, `Заявка № ${r.id} · ${statuses[r.status]}${r.urgent ? ' · Срочно' : ''}`),
+          el('h2', {}, [
+            `Заявка № ${r.id} `,
+            el('span', { class: `resident-request-status is-${r.status}` }, [
+              el('span', { 'aria-hidden': 'true' }, icons[r.status]), ' ', statuses[r.status],
+            ]),
+            r.urgent ? ' · Срочно' : '',
+          ]),
           el('p', {}, `${new Date(r.created_at).toLocaleDateString('ru-RU', { timeZone: 'Europe/Moscow' })} · ${r.premises_kind} № ${r.premises_number} · ${r.address}`),
           el('p', { class: 'resident-request-text' }, r.description),
-          el('p', {}, `+${r.phone} · ${channels[r.channel]}${r.handle ? ' · ' + r.handle : ''}${time}`),
+          el('p', {}, `${/^7\d{10}$/.test(r.phone) ? formatGatePhone(r.phone) : '+' + r.phone} · ${channels[r.channel]}${r.handle ? ' · ' + r.handle : ''}${time}`),
           r.rejection_comment ? el('p', { class: 'resident-request-text' }, `Комментарий ТСН: ${r.rejection_comment}`) : null,
         ]));
       }
