@@ -56,7 +56,7 @@ export async function renderResidentRequests(main, properties, person) {
     el('label', { class: 'resident-request-urgent' }, [urgent, 'Срочно']),
     error, submit,
   ]);
-  button.addEventListener('click', () => { form.hidden = !form.hidden; if (!form.hidden) description.focus(); });
+  button.addEventListener('click', () => { form.hidden = !form.hidden; });
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     const premisesIds = propertyChecks.filter((input) => input.checked).map((input) => Number(input.value));
