@@ -256,7 +256,7 @@ select { font: inherit; }
 .resident-request-methods label, .resident-request-hours label { display: inline-flex; align-items: center; gap: 6px; margin: 0; }
 .resident-request-form .resident-request-hours { display: flex; align-items: center; }
 .resident-request-form .resident-request-hours input { width: auto; min-width: 0; }
-.resident-request-form .update-button { justify-self: start; }
+.resident-request-form > button[type="submit"] { justify-self: end; }
 .resident-request-form .resident-request-methods input[type="radio"] { width: auto; margin: 0; }
 .resident-request-status { display: inline-block; padding: 3px 8px; border-radius: 12px; font-size: .85rem; white-space: nowrap; }
 .resident-request-status.is-new { background: #e6effc; color: #174b8e; }

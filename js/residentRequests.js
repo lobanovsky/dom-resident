@@ -9,7 +9,7 @@ const channels = { phone: 'Телефон', whatsapp: 'WhatsApp', telegram: 'Tel
 export async function renderResidentRequests(main, properties, person) {
   const list = el('div', {});
   const message = el('p', { role: 'status' });
-  const button = el('button', { type: 'button', class: 'update-button', disabled: !properties.length }, 'Новая заявка');
+  const button = el('button', { type: 'button', class: 'button', disabled: !properties.length }, 'Новая заявка');
   const propertyChecks = properties.map((p, index) => el('input', {
     type: 'checkbox', value: p.id, checked: index === 0,
   }));
@@ -43,7 +43,7 @@ export async function renderResidentRequests(main, properties, person) {
   const from = el('input', { type: 'time' });
   const to = el('input', { type: 'time' });
   const urgent = el('input', { type: 'checkbox' });
-  const submit = el('button', { type: 'submit', class: 'update-button' }, 'Отправить заявку');
+  const submit = el('button', { type: 'submit', class: 'button' }, 'Отправить заявку');
   const error = el('p', { role: 'alert' });
   const form = el('form', { class: 'resident-request-form', hidden: true }, [
     propertyField,
@@ -78,7 +78,7 @@ export async function renderResidentRequests(main, properties, person) {
       error.textContent = e.status === 404 ? 'Одно из выбранных помещений недоступно для подачи заявки.' : e.message;
     } finally { submit.disabled = false; }
   });
-  main.append(el('h1', {}, 'Заявки в ТСН'), button, message, form, list);
+  main.append(el('div', { class: 'gate-heading' }, [el('h1', {}, 'Заявки в ТСН'), button]), message, form, list);
 
   async function load(offset = 0) {
     try {
