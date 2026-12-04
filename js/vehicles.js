@@ -3,7 +3,7 @@ import { el, button, field, notice } from './dom.js';
 import { errorMessage } from './lib.js';
 
 export async function renderVehicles(main) {
-  main.append(el('h1', {}, 'Автомобили'), el('p', { class: 'muted' }, 'Добавьте автомобили в общий реестр собственника. Выберите нужные машины при подаче заявки на доступ.'));
+  main.append(el('h1', {}, 'Автомобили'), el('p', { class: 'muted' }, 'Добавьте автомобили в свой список. Выберите нужные машины при подаче заявки на доступ.'));
   const status = el('div', { 'aria-live': 'polite' });
   const list = el('div', { class: 'gate-vehicle-registry' });
   const form = el('form', { class: 'form gate-vehicle-add' });
@@ -34,7 +34,7 @@ export async function renderVehicles(main) {
   }
   function renderRow(car) {
     const plateInput = field('Государственный номер', 'plate_number', { required: true, maxlength: 24, value: car.plate_number });
-    const brandInput = field('Марка автомобиля', 'brand', { maxlength: 80, value: car.brand });
+    const brandInput = field('Марка автомобиля', 'brand', { maxlength: 80, value: car.brand, readonly: true });
     const message = el('div', { 'aria-live': 'polite' });
     const save = button('Сохранить', async () => {
       if (!plateInput.control.reportValidity()) return;
@@ -42,13 +42,13 @@ export async function renderVehicles(main) {
       try {
         await api(`/gate-access/vehicles/${car.id}`, { method: 'PUT', body: { plate_number: plateInput.control.value.trim(), brand: brandInput.control.value.trim() } });
         await load();
-      } catch (error) { message.replaceChildren(notice(errorMessage(error))); save.disabled = false; }
+      } catch (error) { message.replaceChildren(notice(error.status === 409 ? 'Чтобы заменить номер, сначала уберите автомобиль из связанных заявок.' : errorMessage(error))); save.disabled = false; }
     }, 'text-button');
     const remove = button('Удалить автомобиль', async () => {
-      if (!confirm(`Удалить автомобиль ${car.plate_number} из реестра и связанных заявок?`)) return;
+      if (!confirm(`Удалить автомобиль ${car.plate_number} из своего списка?`)) return;
       remove.disabled = true;
       try { await api(`/gate-access/vehicles/${car.id}`, { method: 'DELETE' }); await load(); }
-      catch (error) { message.replaceChildren(notice(errorMessage(error))); remove.disabled = false; }
+      catch (error) { message.replaceChildren(notice(error.status === 409 ? 'Автомобиль связан с заявкой или доступом. Сначала уберите его из этой связи.' : errorMessage(error))); remove.disabled = false; }
     }, 'text-button');
     return el('form', { class: 'property-card gate-vehicle-row', onsubmit: (event) => event.preventDefault() }, [plateInput.node, brandInput.node, message, el('div', { class: 'gate-actions' }, [save, remove])]);
   }
