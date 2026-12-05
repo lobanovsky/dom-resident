@@ -58,6 +58,9 @@ button:disabled { opacity: .5; cursor: wait; }
 .definitions dd { margin: 0; overflow-wrap: anywhere; }
 .property-details { margin: 14px 0 0; }
 .property-details summary { color: var(--muted); }
+.property-receipt { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); font-size: .85rem; }
+.property-receipt p { margin: 0 0 6px; font-weight: 600; }
+.property-receipt-actions { display: flex; flex-wrap: wrap; gap: 8px 16px; }
 .property-meters-link { display: inline-block; font-size: .85rem; margin-top: 18px; }
 .profile-card { max-width: 620px; }
 .profile-card .muted { margin-bottom: 0; }

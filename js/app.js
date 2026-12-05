@@ -152,13 +152,25 @@ function shell(page, data, hasMeters, defaultRoute) {
   return main;
 }
 
+function propertyReceipt(p) {
+  if (!['apartment', 'commercial', 'parking_space'].includes(p.kind)) return null;
+  const url = `/api/v1/resident/properties/${p.id}/receipt`;
+  return el('div', { class: 'property-receipt' }, [
+    el('p', {}, 'Последняя квитанция'),
+    el('div', { class: 'property-receipt-actions' }, [
+      el('a', { href: url, target: '_blank', rel: 'noopener', 'aria-label': 'Открыть квитанцию PDF в новой вкладке' }, 'Открыть PDF'),
+      el('a', { href: `${url}?download=1`, download: '' }, 'Скачать PDF'),
+    ]),
+  ]);
+}
+
 function propertyCard(p, meters) {
   const own = propertyMeters(p, meters);
   const active = own.some((m) => m.active);
   const extra = [['Этаж', p.floor], ['Подъезд', p.entrance], ['Жилая площадь', p.living_area == null ? null : `${number(p.living_area)} м²`], ['Комнат', p.rooms], ['Кадастровый номер', p.cadastral_number]];
   return el('article', { class: 'property-card' }, [el('h2', {}, `${p.kind_name} № ${p.number}`), definitions([
     ['Площадь', p.total_area == null ? null : `${number(p.total_area)} м²`], ['Доля собственности', `${p.share_num}/${p.share_den} (${number(p.share_num / p.share_den * 100)}%)`],
-  ]), extra.some(([, value]) => value != null && value !== '') ? el('details', { class: 'property-details' }, [el('summary', {}, 'Подробнее'), definitions(extra)]) : null, own.length ? link(active ? 'Счётчики и показания' : 'История счётчиков', `meters?premises=${p.id}`, { class: 'property-meters-link' }) : null]);
+  ]), extra.some(([, value]) => value != null && value !== '') ? el('details', { class: 'property-details' }, [el('summary', {}, 'Подробнее'), definitions(extra)]) : null, own.length ? link(active ? 'Счётчики и показания' : 'История счётчиков', `meters?premises=${p.id}`, { class: 'property-meters-link' }) : null, propertyReceipt(p)]);
 }
 function renderProperties(main, properties, meters) {
   main.append(el('h1', {}, 'Недвижимость'));
