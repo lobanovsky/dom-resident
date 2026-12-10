@@ -338,6 +338,7 @@ export async function renderGateAccess(main, me, signal) {
         control.addEventListener('change', () => {
           if (control.checked && selectedCars.size >= 10) { control.checked = false; message.replaceChildren(notice('Можно выбрать не более 10 автомобилей.')); return; }
           control.checked ? selectedCars.add(car.id) : selectedCars.delete(car.id);
+          syncCarFields();
         });
         return el('label', { class: 'gate-choice' }, [control, el('span', {}, gateVehicleLabel(car))]);
       }));
@@ -356,11 +357,12 @@ export async function renderGateAccess(main, me, signal) {
         selectedCars.add(car.id);
         newPlate.control.value = ''; newBrand.control.value = '';
         drawCars();
+        syncCarFields();
       } catch (e) { message.replaceChildren(notice(errorMessage(e))); }
       finally { addCarButton.disabled = false; }
     }, 'text-button');
     const syncCarFields = () => {
-      newPlate.control.required = !noCar.checked;
+      newPlate.control.required = !noCar.checked && selectedCars.size === 0;
       newPlate.control.disabled = noCar.checked;
       newBrand.control.disabled = noCar.checked;
       addCarButton.disabled = noCar.checked;
