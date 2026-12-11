@@ -137,8 +137,9 @@ function shell(page, data, hasMeters, defaultRoute, debtTone) {
   }
   sidebar.append(el('div', { class: 'sidebar-heading' }, [brand(defaultRoute), close]), el('nav', {}, [
     navLink(['properties', 'Недвижимость']),
+    ...(hasMeters ? [navLink(['meters', 'Счётчики'])] : []),
     ...navGroup('finance', 'Финансы', 'finance', [
-      ['debts', 'Задолженность'], ['payments', 'Оплаты'], ...(hasMeters ? [['meters', 'Счётчики']] : []),
+      ['debts', 'Задолженность'], ['payments', 'Оплаты'],
     ]),
     ...navGroup('gate', 'Двор и паркинг', 'gate', [['access', 'Заявки'], ['vehicles', 'Автомобили']]),
     navLink(['requests', 'Заявки в ТСН']),
