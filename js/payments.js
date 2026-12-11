@@ -54,11 +54,14 @@ function renderAccount(account) {
     payment.payer_name ? el('div', { class: 'payment-row-detail' }, `Оплатил: ${payment.payer_name}`) : null,
     payment.purpose ? el('div', { class: 'payment-row-detail' }, payment.purpose) : null,
   ]));
+  const history = payments.length
+    ? el('details', { class: 'payment-history' }, [
+      el('summary', {}, `${account.payments_total > payments.length ? `Последние ${payments.length} из ${account.payments_total} оплат` : `Оплат: ${payments.length}`} · на сумму ${formatMoney(total)}`),
+      el('ul', { class: 'payment-list' }, rows),
+    ])
+    : el('p', { class: 'payment-summary' }, 'Оплат по этому лицевому счёту пока нет.');
   return el('article', { class: 'payment-account' }, [
     el('h3', {}, `${label} · лицевой счёт № ${account.account_number}${status}`),
-    payments.length
-      ? el('p', { class: 'payment-summary' }, `${account.payments_total > payments.length ? `Показаны последние ${payments.length} из ${account.payments_total} оплат · ` : `Оплат: ${payments.length} · `}на сумму ${formatMoney(total)}`)
-      : el('p', { class: 'payment-summary' }, 'Оплат по этому лицевому счёту пока нет.'),
-    payments.length ? el('ul', { class: 'payment-list' }, rows) : null,
+    history,
   ]);
 }

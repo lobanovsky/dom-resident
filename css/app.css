@@ -135,6 +135,8 @@ summary { cursor: pointer; min-height: 30px; font-size: .85rem; padding: 4px 0; 
 .payment-account { padding: 18px 20px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
 .payment-account h3 { margin-bottom: 6px; }
 .payment-summary { color: var(--muted); font-size: .83rem; margin-bottom: 10px; }
+.payment-history > summary { color: var(--muted); font-size: .83rem; }
+.payment-history[open] .payment-list { margin-top: 10px; }
 .payment-list { margin: 0; padding: 0; list-style: none; }
 .payment-row { padding: 12px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 .payment-row-main { display: flex; justify-content: space-between; gap: 14px; font-size: .9rem; }
