@@ -136,10 +136,10 @@ function shell(page, data, hasMeters, defaultRoute, debtTone) {
     return [heading, links];
   }
   sidebar.append(el('div', { class: 'sidebar-heading' }, [brand(defaultRoute), close]), el('nav', {}, [
+    navLink(['properties', 'Недвижимость']),
     ...navGroup('finance', 'Финансы', 'finance', [
       ['debts', 'Задолженность'], ['payments', 'Оплаты'], ...(hasMeters ? [['meters', 'Счётчики']] : []),
     ]),
-    navLink(['properties', 'Недвижимость']),
     ...navGroup('gate', 'Двор и паркинг', 'gate', [['access', 'Заявки'], ['vehicles', 'Автомобили']]),
     navLink(['requests', 'Заявки в ТСН']),
     navLink(['profile', 'Профиль']),
