@@ -51,6 +51,12 @@ function brand(route = 'home') {
   return link(el('span', {}, 'Личный кабинет ТСН "МР17дом1"'), route, { class: 'brand' });
 }
 function authHeading() { return el('div', { class: 'auth-heading' }, [brand(), updateControl(shellEvents.signal)]); }
+function readNavGroupState() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('dom-resident.nav-groups') || '{}');
+    return { finance: saved.finance !== false, gate: saved.gate !== false };
+  } catch { return { finance: true, gate: true }; }
+}
 function form(fields, label, save) {
   const status = el('div', { 'aria-live': 'polite' });
   const submit = el('button', { class: 'button', type: 'submit' }, label);
@@ -109,17 +115,32 @@ function shell(page, data, hasMeters, defaultRoute, debtTone) {
   toggle.setAttribute('aria-label', 'Открыть меню'); toggle.setAttribute('aria-controls', 'sidebar'); toggle.setAttribute('aria-expanded', 'false');
   const close = button('×', () => setOpen(false), 'menu-close'); close.setAttribute('aria-label', 'Закрыть меню');
   const backdrop = button('', () => setOpen(false), 'menu-backdrop'); backdrop.setAttribute('aria-label', 'Закрыть меню');
-  const beforeGate = [['meters', 'Показания'], ['properties', 'Недвижимость']].filter(([route]) => route !== 'meters' || hasMeters);
+  const navGroups = readNavGroupState();
   const navLink = ([route, title]) => link([navIcon(route), title], route, {
     class: `${route === 'debts' ? `nav-link nav-link-debt nav-link-debt--${debtTone}` : 'nav-link'}${page === route ? ' active' : ''}`, 'aria-current': page === route ? 'page' : null, onclick: () => setOpen(false, false),
   });
+  function navGroup(key, title, iconName, items) {
+    const id = `nav-group-${key}-links`;
+    const label = el('span', {}, title);
+    const chevron = el('span', { class: 'nav-group-chevron', 'aria-hidden': 'true' }, '⌄');
+    const links = el('div', { class: 'nav-group-links', id, hidden: !navGroups[key] }, items.map(navLink));
+    const heading = el('button', {
+      type: 'button', class: 'nav-group-title', 'aria-expanded': String(navGroups[key]), 'aria-controls': id,
+      onclick: () => {
+        navGroups[key] = !navGroups[key];
+        links.hidden = !navGroups[key];
+        heading.setAttribute('aria-expanded', String(navGroups[key]));
+        try { localStorage.setItem('dom-resident.nav-groups', JSON.stringify(navGroups)); } catch {}
+      },
+    }, [navIcon(iconName), label, chevron]);
+    return [heading, links];
+  }
   sidebar.append(el('div', { class: 'sidebar-heading' }, [brand(defaultRoute), close]), el('nav', {}, [
-    el('div', { class: 'nav-group-title' }, [navIcon('finance'), 'Финансы']),
-    navLink(['debts', 'Задолженность']),
-    navLink(['payments', 'Оплаты']),
-    ...beforeGate.map(navLink),
-    el('div', { class: 'nav-group-title' }, [navIcon('gate'), 'Двор и паркинг']),
-    navLink(['access', 'Заявки']), navLink(['vehicles', 'Автомобили']),
+    ...navGroup('finance', 'Финансы', 'finance', [
+      ['debts', 'Задолженность'], ['payments', 'Оплаты'], ...(hasMeters ? [['meters', 'Счётчики']] : []),
+    ]),
+    navLink(['properties', 'Недвижимость']),
+    ...navGroup('gate', 'Двор и паркинг', 'gate', [['access', 'Заявки'], ['vehicles', 'Автомобили']]),
     navLink(['requests', 'Заявки в ТСН']),
     navLink(['profile', 'Профиль']),
   ]));
