@@ -34,10 +34,13 @@ export async function renderPayments(main) {
 
 function renderProperty(property) {
   const title = `${property.premises_kind} № ${property.premises_number}`;
+  const purposeOrder = { utilities: 0, capital_repair: 1 };
+  const accounts = [...property.accounts].sort((a, b) =>
+    (purposeOrder[a.account_purpose] ?? 2) - (purposeOrder[b.account_purpose] ?? 2));
   return el('section', { class: 'payment-property' }, [
     el('h2', {}, title),
     el('p', { class: 'address-line' }, property.address),
-    el('div', { class: 'payment-accounts' }, property.accounts.map(renderAccount)),
+    el('div', { class: 'payment-accounts' }, accounts.map(renderAccount)),
   ]);
 }
 
