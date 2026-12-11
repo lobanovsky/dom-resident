@@ -99,7 +99,7 @@ function authPage(route) {
   root.replaceChildren(el('main', { class: 'auth-layout' }, card));
 }
 
-function shell(page, data, hasMeters, defaultRoute) {
+function shell(page, data, hasMeters, defaultRoute, debtTone) {
   const main = el('main', { class: 'main', id: 'main-content', tabindex: '-1' });
   main.append(el('div', { class: 'desktop-actions' }, updateControl(shellEvents.signal)));
   const sidebar = el('aside', { class: 'sidebar', id: 'sidebar', 'aria-label': 'Основное меню' });
@@ -111,7 +111,7 @@ function shell(page, data, hasMeters, defaultRoute) {
   const backdrop = button('', () => setOpen(false), 'menu-backdrop'); backdrop.setAttribute('aria-label', 'Закрыть меню');
   const beforeGate = [['meters', 'Показания'], ['properties', 'Недвижимость']].filter(([route]) => route !== 'meters' || hasMeters);
   const navLink = ([route, title]) => link([navIcon(route), title], route, {
-    class: `${route === 'debts' ? 'nav-link nav-link-debt' : 'nav-link'}${page === route ? ' active' : ''}`, 'aria-current': page === route ? 'page' : null, onclick: () => setOpen(false, false),
+    class: `${route === 'debts' ? `nav-link nav-link-debt nav-link-debt--${debtTone}` : 'nav-link'}${page === route ? ' active' : ''}`, 'aria-current': page === route ? 'page' : null, onclick: () => setOpen(false, false),
   });
   sidebar.append(el('div', { class: 'sidebar-heading' }, [brand(defaultRoute), close]), el('nav', {}, [
     el('div', { class: 'nav-group-title' }, [navIcon('finance'), 'Финансы']),
@@ -207,7 +207,8 @@ async function render() {
     const defaultPage = 'debts';
     const page = ['debts', 'payments', 'meters', 'properties', 'profile', 'access', 'vehicles', 'requests'].includes(requested) ? requested : defaultPage;
     if (requested === 'home') history.replaceState(null, '', `#${page}`);
-    const main = shell(page, me, meters.length > 0, defaultPage);
+    const debtTone = !debts.period ? 'unknown' : Number(debts.total || 0) > 0 ? 'has-debt' : 'clear';
+    const main = shell(page, me, meters.length > 0, defaultPage, debtTone);
     if (page === 'debts') renderDebts(main, debts);
     else if (page === 'payments') await renderPayments(main);
     else if (page === 'access') await renderGateAccess(main, me, shellEvents.signal);

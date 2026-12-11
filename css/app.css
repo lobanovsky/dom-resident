@@ -32,6 +32,10 @@ p { line-height: 1.5; }
 .nav-link.active { background: #eaf0e9; color: var(--green); font-weight: 600; }
 .nav-link-debt { color: #9b3028; }
 .nav-link-debt.active { color: #8d2822; background: #fff0ed; }
+.nav-link-debt--clear { color: #315b35; }
+.nav-link-debt--clear.active { color: #315b35; background: #edf5ec; }
+.nav-link-debt--unknown { color: var(--muted); }
+.nav-link-debt--unknown.active { color: var(--green); background: #eaf0e9; }
 .sidebar-user { margin-top: auto; border-top: 1px solid var(--line); padding: 18px 10px 0; display: grid; gap: 8px; }
 .user-name { font-size: .85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .logout { justify-self: start; color: var(--muted) !important; }
