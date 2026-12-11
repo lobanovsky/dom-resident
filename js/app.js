@@ -142,7 +142,7 @@ function shell(page, data, hasMeters, defaultRoute, debtTone) {
       ['debts', 'Задолженность'], ['payments', 'Оплаты'],
     ]),
     ...navGroup('gate', 'Двор и паркинг', 'gate', [['access', 'Заявки'], ['vehicles', 'Автомобили']]),
-    navLink(['requests', 'Заявки в ТСН']),
+    navLink(['requests', 'Сообщить о проблеме']),
     navLink(['profile', 'Профиль']),
   ]));
   const fullName = [data.person.last_name, data.person.first_name, data.person.middle_name].filter(Boolean).join(' ');
