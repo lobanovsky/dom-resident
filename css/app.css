@@ -139,9 +139,17 @@ summary { cursor: pointer; min-height: 30px; font-size: .85rem; padding: 4px 0; 
 .payment-history[open] .payment-list { margin-top: 10px; }
 .payment-list { margin: 0; padding: 0; list-style: none; }
 .payment-row { padding: 12px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.payment-row.season-autumn { background: #fff0dc; }
+.payment-row.season-winter { background: #e6f2fb; }
+.payment-row.season-spring { background: #e8f6ea; }
+.payment-row.season-summer { background: #fffbd6; }
+.payment-row[class*='season-'] { padding-left: 10px; padding-right: 10px; border-radius: 5px; }
+.payment-row[class*='season-']:hover { filter: brightness(.97); }
 .payment-row-main { display: flex; justify-content: space-between; gap: 14px; font-size: .9rem; }
 .payment-row-main time { color: var(--muted); }
 .payment-row-main strong { white-space: nowrap; }
+.season-date { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.season-icon { display: inline-flex; flex: 0 0 auto; }
 .payment-row-detail { margin-top: 4px; color: var(--muted); font-size: .82rem; }
 .loading { text-align: center; padding: 80px 20px; color: var(--muted); }
 .auth-layout { min-height: 100vh; display: grid; place-items: center; padding: 28px 20px; }
