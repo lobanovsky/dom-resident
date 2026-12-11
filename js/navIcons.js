@@ -2,6 +2,7 @@ import { el } from './dom.js';
 
 const icons = {
   debts: '<path d="M4 19V5m0 14h16M8 15l3-4 3 2 5-7"/><circle cx="19" cy="6" r="1"/>',
+  payments: '<path d="M4 5h16v14H4zM8 9h8M8 13h3"/><path d="M15 16h3"/>',
   meters: '<circle cx="12" cy="12" r="9"/><path d="M12 12l4-4M7 12h1M12 7v1M17 12h-1"/>',
   properties: '<path d="M3 21h18M5 21V7l7-4 7 4v14M9 9h1M14 9h1M9 13h1M14 13h1M10 21v-4h4v4"/>',
   access: '<path d="M4 4h16v16H4zM8 9h8M8 13h8M8 17h5"/>',

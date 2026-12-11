@@ -9,6 +9,7 @@ import { number, date, propertyMeters, errorMessage } from './lib.js';
 import { trackForm, markFormSaved } from './formState.js';
 import { updateControl } from './updateControl.js';
 import { renderDebts } from './debts.js';
+import { renderPayments } from './payments.js';
 
 const root = document.querySelector('#app');
 let generation = 0;
@@ -115,6 +116,7 @@ function shell(page, data, hasMeters, defaultRoute) {
   sidebar.append(el('div', { class: 'sidebar-heading' }, [brand(defaultRoute), close]), el('nav', {}, [
     el('div', { class: 'nav-group-title' }, [navIcon('finance'), 'Финансы']),
     navLink(['debts', 'Задолженность']),
+    navLink(['payments', 'Оплаты']),
     ...beforeGate.map(navLink),
     el('div', { class: 'nav-group-title' }, [navIcon('gate'), 'Двор и паркинг']),
     navLink(['access', 'Заявки']), navLink(['vehicles', 'Автомобили']),
@@ -203,10 +205,11 @@ async function render() {
     const [properties, meters, windows, debts] = await Promise.all([api('/properties'), api('/meters'), api('/windows'), api('/debts')]);
     if (id !== generation) return;
     const defaultPage = 'debts';
-    const page = ['debts', 'meters', 'properties', 'profile', 'access', 'vehicles', 'requests'].includes(requested) ? requested : defaultPage;
+    const page = ['debts', 'payments', 'meters', 'properties', 'profile', 'access', 'vehicles', 'requests'].includes(requested) ? requested : defaultPage;
     if (requested === 'home') history.replaceState(null, '', `#${page}`);
     const main = shell(page, me, meters.length > 0, defaultPage);
     if (page === 'debts') renderDebts(main, debts);
+    else if (page === 'payments') await renderPayments(main);
     else if (page === 'access') await renderGateAccess(main, me, shellEvents.signal);
     else if (page === 'requests') await renderResidentRequests(main, properties, me.person);
     else if (page === 'vehicles') await renderVehicles(main);
