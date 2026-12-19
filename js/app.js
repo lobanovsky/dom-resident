@@ -1,3 +1,4 @@
+import { renderBoard } from './board.js';
 import { navIcon } from './navIcons.js';
 import { renderResidentRequests } from './residentRequests.js';
 import { renderGateAccess } from './gate.js';
@@ -142,6 +143,7 @@ function shell(page, data, hasMeters, defaultRoute, debtTone) {
       ['debts', 'Задолженность'], ['payments', 'Оплаты'],
     ]),
     ...navGroup('gate', 'Двор и паркинг', 'gate', [['access', 'Заявки'], ['vehicles', 'Автомобили']]),
+    navLink(['board', 'Объявления']),
     navLink(['requests', 'Сообщить о проблеме']),
     navLink(['profile', 'Профиль']),
   ]));
@@ -227,13 +229,14 @@ async function render() {
     const [properties, meters, windows, debts] = await Promise.all([api('/properties'), api('/meters'), api('/windows'), api('/debts')]);
     if (id !== generation) return;
     const defaultPage = 'debts';
-    const page = ['debts', 'payments', 'meters', 'properties', 'profile', 'access', 'vehicles', 'requests'].includes(requested) ? requested : defaultPage;
+    const page = ['debts', 'payments', 'meters', 'properties', 'profile', 'access', 'vehicles', 'board', 'requests'].includes(requested) ? requested : defaultPage;
     if (requested === 'home') history.replaceState(null, '', `#${page}`);
     const debtTone = !debts.period ? 'unknown' : Number(debts.total || 0) > 0 ? 'has-debt' : 'clear';
     const main = shell(page, me, meters.length > 0, defaultPage, debtTone);
     if (page === 'debts') renderDebts(main, debts);
     else if (page === 'payments') await renderPayments(main);
     else if (page === 'access') await renderGateAccess(main, me, shellEvents.signal);
+    else if (page === 'board') await renderBoard(main, properties, me.person);
     else if (page === 'requests') await renderResidentRequests(main, properties, me.person);
     else if (page === 'vehicles') await renderVehicles(main);
     else if (page === 'profile') renderProfile(main, me);

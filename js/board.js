@@ -1,0 +1,145 @@
+import { api } from './api.js';
+import { el, button, field, notice } from './dom.js';
+
+const categories = { flat:'Квартиры', parking:'Машиноместа', storage:'Кладовые', things:'Вещи', other:'Прочее' };
+const kinds = { sell:'Продам', let:'Сдам в аренду', give:'Отдам бесплатно', buy:'Куплю', rent:'Сниму', seek:'Ищу' };
+const states = { active:'Опубликовано', withdrawn:'Снято', expired:'Истёк срок', hidden:'Скрыто администратором' };
+const units = { month:'месяц', day:'сутки' };
+const path = '/announcements';
+const actions = (...items) => el('div', { class:'board-actions' }, items);
+const date = value => new Date(value).toLocaleDateString('ru-RU', { timeZone:'Europe/Moscow' });
+function select(name, options, value) {
+  return el('select', { name }, Object.entries(options).map(([v,label]) =>
+    el('option', { value:v, selected:String(value) === v }, label)));
+}
+const label = (name, control) => el('label', { class:'field' }, [name, control]);
+export function price(a) {
+  if (a.kind === 'give') return 'Бесплатно';
+  if (!a.price) return 'Договорная';
+  return Number(a.price).toLocaleString('ru-RU') + ' ₽' + (units[a.unit] ? ' / ' + units[a.unit] : '');
+}
+
+export async function renderBoard(main, properties, person) {
+  const homes = Object.fromEntries(properties.map(p => [p.building_id,p.address]));
+  const host = el('div', { class:'board' });
+  const error = el('div');
+  main.append(el('h1', {}, 'Объявления'), error, host);
+  const search = el('input', { type:'search', placeholder:'Что ищете?' });
+  const category = select('category', { '':'Все категории', ...categories });
+  const kind = select('kind', { '':'Все типы', ...kinds });
+  let mine = false, offset = 0, seq = 0;
+  async function run(fn) {
+    error.replaceChildren();
+    try { await fn(); } catch (e) { error.replaceChildren(notice(e.message)); error.scrollIntoView(); }
+  }
+  const btn = (text, fn, primary=false) => button(text, async e => {
+    const b = e.currentTarget;
+    b.disabled = true;
+    await run(fn);
+    b.disabled = false;
+  }, primary ? 'button' : 'board-link');
+  function show(...nodes) {
+    host.replaceChildren(...nodes);
+    main.closest('main')?.scrollIntoView();
+  }
+  function tab(own) {
+    mine = own;
+    offset = 0;
+    search.value = category.value = kind.value = '';
+    return list();
+  }
+  async function list() {
+    const id = ++seq;
+    const params = new URLSearchParams({ q:search.value.trim(), category:category.value, kind:kind.value, mine:mine?'1':'0', offset });
+    const rows = await api(path+'?'+params);
+    if (id !== seq) return;
+    show(actions(btn('Все объявления', () => tab(false), !mine), btn('Мои объявления', () => tab(true), mine),
+      btn('+ Подать объявление', () => edit({}))),
+      el('form', { class:'board-actions', onsubmit:e => { e.preventDefault(); offset=0; run(list); } }, [
+        label('Поиск', search), label('Категория', category), label('Тип', kind), el('button', { class:'button' }, 'Найти'),
+      ]),
+      ...rows.map(a => card(a,false)),
+      !rows.length && el('p', {}, 'Объявлений нет'),
+      actions(offset>0 && btn('Назад', () => { offset-=20; return list(); }),
+        rows.length===20 && btn('Далее', () => { offset+=20; return list(); })));
+  }
+  async function detail(id) {
+    const ticket=++seq;
+    const a=await api(path+'/'+id);
+    if (!a.mine) await api(path+'/'+id+'/view',{method:'POST'});
+    if (ticket===seq) show(btn('← К списку',list),card(a,true));
+  }
+  function card(a,full) {
+    const url=path+'/'+a.id;
+    const command=(text,action) => btn(text, async () => {
+      if (!confirm(text+'?')) return;
+      await api(url+(action?'/'+action:''), { method:action?'POST':'DELETE' });
+      await list();
+    });
+    const contacts=el('div');
+    if (full) contacts.append(btn('Показать контакты',async () => {
+      const c=await api(url+'/contacts');
+      contacts.replaceChildren(actions(c.phone && el('a',{href:'tel:'+c.phone},c.phone),
+        c.telegram && el('a',{href:'https://t.me/'+c.telegram,target:'_blank',rel:'noreferrer'},'@'+c.telegram)));
+    }));
+    return el('article',{class:'resident-request-card'},[
+      el('small',{},[categories[a.category],kinds[a.kind],date(a.published_at)].join(' · ')),
+      el('h2',{},full?a.title:btn(a.title,()=>detail(a.id))),
+      el('strong',{},price(a)),
+      el('p',{class:'board-text'},full||a.description.length<=140?a.description:a.description.slice(0,140)+'…'),
+      el('small',{},a.name+' · '+a.address),
+      a.mine && el('p',{},[states[a.status],a.status==='active'?'до '+date(a.expires_at):null,a.hidden_reason,'Просмотров '+a.views].filter(Boolean).join(' · ')),
+      full?contacts:btn('Подробнее',()=>detail(a.id)),
+      full && !a.mine && btn('Пожаловаться',async()=>{
+        const reason=prompt('Причина жалобы (до 500 символов)');
+        if (!reason) return;
+        await api(url+'/report',{method:'POST',body:{reason}});
+        alert('Жалоба отправлена администратору');
+      }),
+      full && a.mine && actions(a.status!=='hidden' && btn('Изменить',()=>edit(a)),
+        a.status==='active' && command('Снять с публикации','withdraw'),
+        a.status==='active' && command('Продлить на 30 дней','renew'),
+        ['expired','withdrawn'].includes(a.status) && command('Опубликовать снова','publish'),command('Удалить')),
+    ]);
+  }
+  async function edit(a) {
+    ++seq;
+    const c=a.id?await api(path+'/'+a.id+'/contacts'):{};
+    const home=select('building_id',homes,a.building_id);
+    const type=select('kind',kinds,a.kind);
+    const unit=label('Период аренды',select('unit',units,a.unit));
+    const amount=field('Цена, ₽ (пусто — договорная)','price',{type:'number',min:1,max:999999999999,value:a.price});
+    function sync(){
+      amount.node.hidden=type.value==='give';
+      amount.control.disabled=amount.node.hidden;
+      unit.hidden=!['rent','let'].includes(type.value);
+    }
+    type.onchange=sync;
+    sync();
+    const text=(title,key,maxlength,required=true)=>field(title,key,{maxlength,required,
+      type:key==='description'?'textarea':'text',value:a[key]??c[key]??(key==='name'?person.first_name:'')}).node;
+    const save=el('button',{class:'button'},a.id?'Сохранить':'Опубликовать');
+    const form=el('form',{class:'resident-request-form'},[
+      el('h2',{},a.id?'Редактирование':'Новое объявление'),
+      a.id||Object.keys(homes).length===1?el('p',{},a.address||home.options[0]?.text):label('Дом',home),
+      label('Категория',select('category',categories,a.category)), label('Тип',type),
+      text('Заголовок','title',100),text('Описание','description',3000),amount.node,unit,
+      text('Имя для связи','name',60),text('Телефон','phone',25,false),text('Telegram (@username)','telegram',33,false),
+      el('p',{},'Укажите хотя бы один контакт. Имя и контакты будут доступны собственникам этого дома. Срок публикации — 30 дней.'),
+      actions(save,btn('Отмена',list)),
+    ]);
+    form.onsubmit=e=>{
+      e.preventDefault();
+      const body=Object.fromEntries(new FormData(form));
+      body.building_id=Number(home.value);
+      body.price=body.price?Number(body.price):null;
+      save.disabled=true;
+      run(async()=>{
+        await api(path+(a.id?'/'+a.id:''),{method:a.id?'PUT':'POST',body});
+        await tab(true);
+      }).finally(()=>{save.disabled=false;});
+    };
+    show(form);
+  }
+  await run(list);
+}
