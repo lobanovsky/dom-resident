@@ -1,3 +1,4 @@
+import { bindGatePhone, formatGatePhone } from './gateForm.js';
 import { api } from './api.js';
 import { el, button, field, notice } from './dom.js';
 
@@ -13,6 +14,11 @@ function select(name, options, value) {
     el('option', { value:v, selected:String(value) === v }, label)));
 }
 const label = (name, control) => el('label', { class:'field' }, [name, control]);
+export function boardPhone(value) {
+  if (!value) return '';
+  return /^(?:[78]|[+]7)?[0-9]{10}$/.test(value) ? formatGatePhone(value) : value;
+}
+
 export function price(a) {
   if (a.kind === 'give') return 'Бесплатно';
   if (!a.price) return 'Договорная';
@@ -39,7 +45,7 @@ export async function renderBoard(main, properties, person) {
     b.disabled = false;
   }, primary ? 'button' : 'board-link');
   function show(...nodes) {
-    host.replaceChildren(...nodes);
+    host.replaceChildren(...nodes.filter(node => node != null && node !== false));
     main.closest('main')?.scrollIntoView();
   }
   function tab(own) {
@@ -55,7 +61,7 @@ export async function renderBoard(main, properties, person) {
     if (id !== seq) return;
     show(actions(btn('Все объявления', () => tab(false), !mine), btn('Мои объявления', () => tab(true), mine),
       btn('+ Подать объявление', () => edit({}))),
-      el('form', { class:'board-actions', onsubmit:e => { e.preventDefault(); offset=0; run(list); } }, [
+      el('form', { class:'board-filters', onsubmit:e => { e.preventDefault(); offset=0; run(list); } }, [
         label('Поиск', search), label('Категория', category), label('Тип', kind), el('button', { class:'button' }, 'Найти'),
       ]),
       ...rows.map(a => card(a,false)),
@@ -76,12 +82,11 @@ export async function renderBoard(main, properties, person) {
       await api(url+(action?'/'+action:''), { method:action?'POST':'DELETE' });
       await list();
     });
-    const contacts=el('div');
-    if (full) contacts.append(btn('Показать контакты',async () => {
-      const c=await api(url+'/contacts');
-      contacts.replaceChildren(actions(c.phone && el('a',{href:'tel:'+c.phone},c.phone),
-        c.telegram && el('a',{href:'https://t.me/'+c.telegram,target:'_blank',rel:'noreferrer'},'@'+c.telegram)));
-    }));
+    const phone = boardPhone(a.phone);
+    const contacts = actions(
+      phone && el('a', { href:'tel:'+phone.replaceAll(' ', '') }, phone),
+      a.telegram && el('a', { href:'https://t.me/'+a.telegram, target:'_blank', rel:'noreferrer' }, '@'+a.telegram),
+    );
     return el('article',{class:'resident-request-card'},[
       el('small',{},[categories[a.category],kinds[a.kind],date(a.published_at)].join(' · ')),
       el('h2',{},full?a.title:btn(a.title,()=>detail(a.id))),
@@ -89,7 +94,8 @@ export async function renderBoard(main, properties, person) {
       el('p',{class:'board-text'},full||a.description.length<=140?a.description:a.description.slice(0,140)+'…'),
       el('small',{},a.name+' · '+a.address),
       a.mine && el('p',{},[states[a.status],a.status==='active'?'до '+date(a.expires_at):null,a.hidden_reason,'Просмотров '+a.views].filter(Boolean).join(' · ')),
-      full?contacts:btn('Подробнее',()=>detail(a.id)),
+      contacts,
+      !full && btn('Подробнее',()=>detail(a.id)),
       full && !a.mine && btn('Пожаловаться',async()=>{
         const reason=prompt('Причина жалобы (до 500 символов)');
         if (!reason) return;
@@ -104,7 +110,16 @@ export async function renderBoard(main, properties, person) {
   }
   async function edit(a) {
     ++seq;
-    const c=a.id?await api(path+'/'+a.id+'/contacts'):{};
+    const phone = field('Телефон', 'phone', {
+      type:'tel', autocomplete:'tel', inputmode:'numeric', maxlength:16, value:a.phone,
+      pattern:'[+]7( [0-9]{3} [0-9]{3} [0-9]{2} [0-9]{2})?',
+    });
+    // Ранее допускались и номера других стран. Сохраняем их при редактировании.
+    if (a.phone && !boardPhone(a.phone).startsWith('+7 ')) {
+      phone.control.removeAttribute('pattern');
+    } else {
+      bindGatePhone(phone.control);
+    }
     const home=select('building_id',homes,a.building_id);
     const type=select('kind',kinds,a.kind);
     const unit=label('Период аренды',select('unit',units,a.unit));
@@ -117,20 +132,21 @@ export async function renderBoard(main, properties, person) {
     type.onchange=sync;
     sync();
     const text=(title,key,maxlength,required=true)=>field(title,key,{maxlength,required,
-      type:key==='description'?'textarea':'text',value:a[key]??c[key]??(key==='name'?person.first_name:'')}).node;
+      type:key==='description'?'textarea':'text',value:a[key]??(key==='name'?person.first_name:'')}).node;
     const save=el('button',{class:'button'},a.id?'Сохранить':'Опубликовать');
     const form=el('form',{class:'resident-request-form'},[
       el('h2',{},a.id?'Редактирование':'Новое объявление'),
       a.id||Object.keys(homes).length===1?el('p',{},a.address||home.options[0]?.text):label('Дом',home),
       label('Категория',select('category',categories,a.category)), label('Тип',type),
       text('Заголовок','title',100),text('Описание','description',3000),amount.node,unit,
-      text('Имя для связи','name',60),text('Телефон','phone',25,false),text('Telegram (@username)','telegram',33,false),
+      text('Имя для связи','name',60),phone.node,text('Telegram (@username)','telegram',33,false),
       el('p',{},'Укажите хотя бы один контакт. Имя и контакты будут доступны собственникам этого дома. Срок публикации — 30 дней.'),
       actions(save,btn('Отмена',list)),
     ]);
     form.onsubmit=e=>{
       e.preventDefault();
       const body=Object.fromEntries(new FormData(form));
+      if (body.phone === '+7') body.phone = '';
       body.building_id=Number(home.value);
       body.price=body.price?Number(body.price):null;
       save.disabled=true;

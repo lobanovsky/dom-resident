@@ -314,3 +314,6 @@ select { font: inherit; }
 .board-text { white-space:pre-wrap; }
 .board article h2 { margin:6px 0; }
 .board article small { display:block; color:var(--muted); }
+.board-filters { display:grid; grid-template-columns:minmax(0, 1fr); gap:12px; margin:16px 0; }
+.board-filters .field { min-width:0; margin:0; }
+.board-filters :is(input, select, button) { width:100%; min-width:0; height:44px; box-sizing:border-box; }
