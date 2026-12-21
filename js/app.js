@@ -178,6 +178,29 @@ function shell(page, data, hasMeters, defaultRoute, debtTone) {
   return main;
 }
 
+function paperReceipt(p) {
+  const status = el('small', { role: 'status' });
+  const input = el('input', { type: 'checkbox', checked: p.paper_receipt, disabled: p.paper_receipt == null });
+  input.addEventListener('change', async () => {
+    input.disabled = true;
+    status.textContent = 'Сохраняем…';
+    try {
+      const result = await api(`/properties/${p.id}/paper-receipt`, { method: 'PUT', body: { enabled: input.checked } });
+      p.paper_receipt = result.enabled;
+      status.textContent = 'Сохранено';
+    } catch (error) {
+      status.textContent = errorMessage(error);
+    } finally {
+      input.checked = p.paper_receipt;
+      input.disabled = false;
+    }
+  });
+  return el('div', { class: 'paper-choice' }, [
+    el('label', {}, [input, 'Необходима бумажная квитанция']),
+    el('small', {}, 'Один комплект ЖКУ и капремонта на объект для всех собственников.'), status,
+  ]);
+}
+
 function propertyReceipt(p) {
   if (!['apartment', 'commercial', 'parking_space'].includes(p.kind)) return null;
   const url = `/api/v1/resident/properties/${p.id}/receipt`;
@@ -187,6 +210,7 @@ function propertyReceipt(p) {
       el('a', { href: url, target: '_blank', rel: 'noopener', 'aria-label': 'Открыть квитанцию PDF в новой вкладке' }, 'Открыть PDF'),
       el('a', { href: `${url}?download=1`, download: '' }, 'Скачать PDF'),
     ]),
+    paperReceipt(p),
   ]);
 }
 
