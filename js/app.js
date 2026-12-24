@@ -136,6 +136,29 @@ function shell(page, data, hasMeters, defaultRoute, debtTone) {
     }, [navIcon(iconName), label, chevron]);
     return [heading, links];
   }
+  const boardLink = navLink(['board', 'Объявления']);
+  const badge = el('span', { class: 'board-count', role: 'status' });
+  boardLink.append(badge);
+  const signal = shellEvents.signal;
+  if (page !== 'board') {
+    let loading = false;
+    async function refreshCount() {
+      if (loading || document.hidden || signal.aborted) return;
+      loading = true;
+      try {
+        const { count } = await api('/announcements/unread');
+        badge.textContent = count > 0 ? String(count) : '';
+        if (count > 0) badge.setAttribute('aria-label', 'Новых объявлений — ' + count);
+        else badge.removeAttribute('aria-label');
+      } catch {
+        // Недоступность счётчика не должна мешать работе кабинета.
+      } finally { loading = false; }
+    }
+    refreshCount();
+    const timer = setInterval(refreshCount, 60000);
+    signal.addEventListener('abort', () => clearInterval(timer), { once: true });
+    document.addEventListener('visibilitychange', refreshCount, { signal });
+  }
   sidebar.append(el('div', { class: 'sidebar-heading' }, [brand(defaultRoute), close]), el('nav', {}, [
     navLink(['properties', 'Недвижимость']),
     ...(hasMeters ? [navLink(['meters', 'Счётчики'])] : []),
@@ -143,7 +166,7 @@ function shell(page, data, hasMeters, defaultRoute, debtTone) {
       ['debts', 'Задолженность'], ['payments', 'Оплаты'],
     ]),
     ...navGroup('gate', 'Двор и паркинг', 'gate', [['access', 'Заявки'], ['vehicles', 'Автомобили']]),
-    navLink(['board', 'Объявления']),
+    boardLink,
     navLink(['requests', 'Сообщить о проблеме']),
     navLink(['profile', 'Профиль']),
   ]));

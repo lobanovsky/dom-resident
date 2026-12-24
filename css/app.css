@@ -322,3 +322,18 @@ select { font: inherit; }
 .paper-choice label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
 .paper-choice input[type=checkbox] { width: 20px; height: 20px; flex: none; }
 .paper-choice small { color: var(--muted); }
+
+.board-count:not(:empty) {
+  display: inline-grid;
+  place-items: center;
+  margin-left: auto;
+  min-width: 21px;
+  height: 21px;
+  padding: 0 5px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background: #c62828;
+  color: #fff;
+  font-size: .75rem;
+  font-weight: 700;
+}

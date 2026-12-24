@@ -54,7 +54,7 @@ export async function renderBoard(main, properties, person) {
     search.value = category.value = kind.value = '';
     return list();
   }
-  async function list() {
+  async function list(opening = false) {
     const id = ++seq;
     const params = new URLSearchParams({ q:search.value.trim(), category:category.value, kind:kind.value, mine:mine?'1':'0', offset });
     const rows = await api(path+'?'+params);
@@ -68,6 +68,9 @@ export async function renderBoard(main, properties, person) {
       !rows.length && el('p', {}, 'Объявлений нет'),
       actions(offset>0 && btn('Назад', () => { offset-=20; return list(); }),
         rows.length===20 && btn('Далее', () => { offset+=20; return list(); })));
+    if (opening === true && main.isConnected && rows.length) {
+      await api(path + '/seen', { method: 'POST', body: { through: rows[0].published_at } });
+    }
   }
   async function detail(id) {
     const ticket=++seq;
@@ -157,5 +160,5 @@ export async function renderBoard(main, properties, person) {
     };
     show(form);
   }
-  await run(list);
+  await run(() => list(true));
 }
