@@ -38,7 +38,8 @@ export async function renderBoard(main, properties, person, signal) {
   const host = el('div', { class:'board' });
   const views = trackBoardViews(host, signal, id => api(path + '/' + id + '/view', { method: 'POST' }));
   const error = el('div');
-  main.append(el('h1', {}, 'Объявления'), error, host);
+  const heading = el('div', { class:'gate-heading' }, el('h1', {}, 'Объявления'));
+  main.append(heading, error, host);
   const search = el('input', { type:'search', placeholder:'Что ищете?' });
   const category = select('category', { '':'Все категории', ...categories });
   const kind = select('kind', { '':'Все типы', ...kinds });
@@ -53,7 +54,9 @@ export async function renderBoard(main, properties, person, signal) {
     await run(fn);
     b.disabled = false;
   }, primary ? 'button' : 'board-link');
+  const create = btn('Подать объявление', () => edit({}), true);
   function show(...nodes) {
+    create.remove();
     host.replaceChildren(...nodes.filter(node => node != null && node !== false));
     main.closest('main')?.scrollIntoView();
     views.refresh();
@@ -69,8 +72,7 @@ export async function renderBoard(main, properties, person, signal) {
     const params = new URLSearchParams({ q:search.value.trim(), category:category.value, kind:kind.value, mine:mine?'1':'0', offset });
     const rows = await api(path+'?'+params);
     if (id !== seq) return;
-    show(actions(btn('Все объявления', () => tab(false), !mine), btn('Мои объявления', () => tab(true), mine),
-      btn('+ Подать объявление', () => edit({}))),
+    show(actions(btn('Все объявления', () => tab(false), !mine), btn('Мои объявления', () => tab(true), mine)),
       el('form', { class:'board-filters', onsubmit:e => { e.preventDefault(); offset=0; run(list); } }, [
         label('Поиск', search), label('Категория', category), label('Тип', kind), el('button', { class:'button' }, 'Найти'),
       ]),
@@ -78,6 +80,7 @@ export async function renderBoard(main, properties, person, signal) {
       !rows.length && el('p', {}, 'Объявлений нет'),
       actions(offset>0 && btn('Назад', () => { offset-=20; return list(); }),
         rows.length===20 && btn('Далее', () => { offset+=20; return list(); })));
+    heading.append(create);
     if (opening === true && main.isConnected && rows.length) {
       await api(path + '/seen', { method: 'POST', body: { through: rows[0].published_at } });
     }
