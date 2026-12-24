@@ -1,3 +1,4 @@
+import { receiptArchive } from './receipts.js';
 import { renderBoard } from './board.js?v=3';
 import { navIcon } from './navIcons.js';
 import { renderResidentRequests } from './residentRequests.js';
@@ -106,7 +107,7 @@ function authPage(route) {
   root.replaceChildren(el('main', { class: 'auth-layout' }, card));
 }
 
-function shell(page, data, hasMeters, defaultRoute, debtTone) {
+function shell(page, data, hasMeters, defaultRoute, debtTone, archive) {
   const main = el('main', { class: 'main', id: 'main-content', tabindex: '-1' });
   main.append(el('div', { class: 'desktop-actions' }, updateControl(shellEvents.signal)));
   const sidebar = el('aside', { class: 'sidebar', id: 'sidebar', 'aria-label': 'Основное меню' });
@@ -164,7 +165,7 @@ function shell(page, data, hasMeters, defaultRoute, debtTone) {
     document.addEventListener('visibilitychange', refreshCount, { signal });
   }
   sidebar.append(el('div', { class: 'sidebar-heading' }, [brand(defaultRoute), close]), el('nav', {}, [
-    navLink(['properties', 'Недвижимость']),
+    navLink(['properties', ['Недвижимость', archive.badge]]),
     ...(hasMeters ? [navLink(['meters', 'Счётчики'])] : []),
     ...navGroup('finance', 'Финансы', 'finance', [
       ['debts', 'Задолженность'], ['payments', 'Оплаты'],
@@ -228,33 +229,28 @@ function paperReceipt(p) {
   ]);
 }
 
-function propertyReceipt(p) {
+function propertyReceipt(p, archive) {
   if (!['apartment', 'commercial', 'parking_space'].includes(p.kind)) return null;
-  const url = `/api/v1/resident/properties/${p.id}/receipt`;
   return el('div', { class: 'property-receipt' }, [
-    el('p', {}, 'Последняя квитанция'),
-    el('div', { class: 'property-receipt-actions' }, [
-      el('a', { href: url, target: '_blank', rel: 'noopener', 'aria-label': 'Открыть квитанцию PDF в новой вкладке' }, 'Открыть PDF'),
-      el('a', { href: `${url}?download=1`, download: '' }, 'Скачать PDF'),
-    ]),
+    archive.panel(p),
     paperReceipt(p),
   ]);
 }
 
-function propertyCard(p, meters) {
+function propertyCard(p, meters, archive) {
   const own = propertyMeters(p, meters);
   const active = own.some((m) => m.active);
   const extra = [['Этаж', p.floor], ['Подъезд', p.entrance], ['Жилая площадь', p.living_area == null ? null : `${number(p.living_area)} м²`], ['Комнат', p.rooms], ['Кадастровый номер', p.cadastral_number]];
   return el('article', { class: 'property-card' }, [el('h2', {}, `${p.kind_name} № ${p.number}`), definitions([
     ['Площадь', p.total_area == null ? null : `${number(p.total_area)} м²`], ['Доля собственности', `${p.share_num}/${p.share_den} (${number(p.share_num / p.share_den * 100)}%)`],
-  ]), extra.some(([, value]) => value != null && value !== '') ? el('details', { class: 'property-details' }, [el('summary', {}, 'Подробнее'), definitions(extra)]) : null, own.length ? link(active ? 'Счётчики и показания' : 'История счётчиков', `meters?premises=${p.id}`, { class: 'property-meters-link' }) : null, propertyReceipt(p)]);
+  ]), extra.some(([, value]) => value != null && value !== '') ? el('details', { class: 'property-details' }, [el('summary', {}, 'Подробнее'), definitions(extra)]) : null, own.length ? link(active ? 'Счётчики и показания' : 'История счётчиков', `meters?premises=${p.id}`, { class: 'property-meters-link' }) : null, propertyReceipt(p, archive)]);
 }
-function renderProperties(main, properties, meters) {
-  main.append(el('h1', {}, 'Недвижимость'));
+function renderProperties(main, properties, meters, archive) {
+  main.append(el('h1', {}, 'Недвижимость'), archive.filter);
   const buildings = [...new Set(properties.map((p) => p.building_id))];
   for (const id of buildings) {
     const items = properties.filter((p) => p.building_id === id);
-    main.append(el('section', { class: 'property-building' }, [el('p', { class: 'address-line' }, items[0].address), el('div', { class: 'property-grid' }, items.map((p) => propertyCard(p, meters)))]));
+    main.append(el('section', { class: 'property-building' }, [el('p', { class: 'address-line' }, items[0].address), el('div', { class: 'property-grid' }, items.map((p) => propertyCard(p, meters, archive)))]));
   }
   if (!properties.length) main.append(el('p', { class: 'empty-state' }, 'Действующие объекты не найдены. Обратитесь в ТСЖ для проверки данных.'));
 }
@@ -283,7 +279,9 @@ async function render() {
     const page = ['debts', 'payments', 'meters', 'properties', 'profile', 'access', 'vehicles', 'board', 'requests'].includes(requested) ? requested : defaultPage;
     if (requested === 'home') history.replaceState(null, '', `#${page}`);
     const debtTone = !debts.period ? 'unknown' : Number(debts.total || 0) > 0 ? 'has-debt' : 'clear';
-    const main = shell(page, me, meters.length > 0, defaultPage, debtTone);
+    const archive = receiptArchive(shellEvents.signal);
+    const main = shell(page, me, meters.length > 0, defaultPage, debtTone, archive);
+    if (properties.length) archive.refresh();
     if (page === 'debts') renderDebts(main, debts);
     else if (page === 'payments') await renderPayments(main);
     else if (page === 'access') await renderGateAccess(main, me, shellEvents.signal);
@@ -291,7 +289,7 @@ async function render() {
     else if (page === 'requests') await renderResidentRequests(main, properties, me.person);
     else if (page === 'vehicles') await renderVehicles(main);
     else if (page === 'profile') renderProfile(main, me);
-    else if (page === 'properties') renderProperties(main, properties, meters);
+    else if (page === 'properties') renderProperties(main, properties, meters, archive);
     else await renderReadings(main, properties, meters, windows, new URLSearchParams(route.split('?')[1]).get('premises'));
   } catch (e) {
     if (id !== generation) return;

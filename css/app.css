@@ -340,3 +340,9 @@ select { font: inherit; }
 
 .board-views { display: flex; width: fit-content; margin: 10px 0 0 auto; align-items: center; gap: 5px; font-size: .85rem; color: var(--muted); }
 .board-views svg { display: block; }
+
+.receipt-title { display: flex; align-items: center; gap: 8px; }
+.receipt-new { background: #c62828; color: #fff; padding: 2px 8px; border-radius: 12px; font-size: .75rem; }
+.property-receipt select { width: 100%; min-height: 40px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: white; color: inherit; font: inherit; }
+.receipt-filter { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; font-size: .9rem; cursor: pointer; }
+.receipt-filter input { width: 18px; height: 18px; accent-color: var(--green); }
