@@ -44,6 +44,7 @@ export async function renderResidentRequests(main, properties, person) {
   const to = el('input', { type: 'time' });
   const urgent = el('input', { type: 'checkbox' });
   const submit = el('button', { type: 'submit', class: 'button' }, 'Отправить заявку');
+  const cancel = el('button', { type: 'button', class: 'text-button' }, 'Отмена');
   const error = el('p', { role: 'alert' });
   const form = el('form', { class: 'resident-request-form', hidden: true }, [
     propertyField,
@@ -54,29 +55,40 @@ export async function renderResidentRequests(main, properties, person) {
     el('fieldset', { class: 'resident-request-hours' }, [el('legend', {}, 'Удобное время по Москве'),
       el('label', {}, ['С', from]), el('label', {}, ['До', to])]),
     el('label', { class: 'resident-request-urgent' }, [urgent, 'Срочно']),
-    error, submit,
+    error, el('div', { class: 'request-actions' }, [cancel, submit]),
   ]);
-  button.addEventListener('click', () => { form.hidden = !form.hidden; });
+  function closeForm() {
+    form.reset();
+    syncProperties();
+    handleField.hidden = true;
+    error.textContent = '';
+    form.hidden = true;
+    button.hidden = false;
+    button.focus();
+  }
+  button.addEventListener('click', () => {
+    message.textContent = '';
+    form.hidden = false;
+    button.hidden = true;
+  });
+  cancel.addEventListener('click', closeForm);
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     const premisesIds = propertyChecks.filter((input) => input.checked).map((input) => Number(input.value));
     if (!premisesIds.length) return;
-    submit.disabled = true;
+    cancel.disabled = submit.disabled = true;
     error.textContent = '';
     try {
       const { id } = await api('/requests', { method: 'POST', body: {
         premises_ids: premisesIds, description: description.value, phone: phone.value,
         channel: new FormData(form).get('channel'), handle: handle.value, available_from: from.value, available_to: to.value, urgent: urgent.checked,
       } });
-      form.reset();
-      syncProperties();
-      handleField.hidden = true;
-      form.hidden = true;
+      closeForm();
       message.textContent = `Заявка № ${id} отправлена.`;
       await load();
     } catch (e) {
       error.textContent = e.status === 404 ? 'Одно из выбранных помещений недоступно для подачи заявки.' : e.message;
-    } finally { submit.disabled = false; }
+    } finally { cancel.disabled = submit.disabled = false; }
   });
   main.append(el('div', { class: 'gate-heading' }, [el('h1', {}, 'Заявки в ТСН'), button]), message, form, list);
 

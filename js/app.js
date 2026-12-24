@@ -1,7 +1,7 @@
 import { receiptArchive } from './receipts.js';
 import { renderBoard } from './board.js?v=3';
 import { navIcon } from './navIcons.js';
-import { renderResidentRequests } from './residentRequests.js';
+import { renderResidentRequests } from './residentRequests.js?v=5';
 import { renderGateAccess } from './gate.js';
 import { renderVehicles } from './vehicles.js';
 import { api } from './api.js';
