@@ -1,4 +1,4 @@
-import { renderBoard } from './board.js';
+import { renderBoard } from './board.js?v=2';
 import { navIcon } from './navIcons.js';
 import { renderResidentRequests } from './residentRequests.js';
 import { renderGateAccess } from './gate.js';
@@ -141,20 +141,24 @@ function shell(page, data, hasMeters, defaultRoute, debtTone) {
   boardLink.append(badge);
   const signal = shellEvents.signal;
   if (page !== 'board') {
+    function showCount(count) {
+      badge.textContent = count > 0 ? String(count) : '';
+      if (count > 0) badge.setAttribute('aria-label', 'Новых объявлений — ' + count);
+      else badge.removeAttribute('aria-label');
+    }
     let loading = false;
     async function refreshCount() {
       if (loading || document.hidden || signal.aborted) return;
       loading = true;
       try {
         const { count } = await api('/announcements/unread');
-        badge.textContent = count > 0 ? String(count) : '';
-        if (count > 0) badge.setAttribute('aria-label', 'Новых объявлений — ' + count);
-        else badge.removeAttribute('aria-label');
+        showCount(count);
       } catch {
         // Недоступность счётчика не должна мешать работе кабинета.
       } finally { loading = false; }
     }
-    refreshCount();
+    if (Number.isInteger(data.unread_announcements)) showCount(data.unread_announcements);
+    else refreshCount();
     const timer = setInterval(refreshCount, 60000);
     signal.addEventListener('abort', () => clearInterval(timer), { once: true });
     document.addEventListener('visibilitychange', refreshCount, { signal });
