@@ -1,3 +1,4 @@
+import { trackBoardViews } from './boardViews.js';
 import { bindGatePhone, formatGatePhone } from './gateForm.js';
 import { api } from './api.js';
 import { el, button, field, notice } from './dom.js';
@@ -25,9 +26,17 @@ export function price(a) {
   return Number(a.price).toLocaleString('ru-RU') + ' ₽' + (units[a.unit] ? ' / ' + units[a.unit] : '');
 }
 
-export async function renderBoard(main, properties, person) {
+function viewCounter(count) {
+  const label = 'Уникальных просмотров — ' + count;
+  const icon = el('span', { 'aria-hidden': 'true' });
+  icon.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
+  return el('span', { class: 'board-views', role: 'img', title: label, 'aria-label': label }, [icon, count]);
+}
+
+export async function renderBoard(main, properties, person, signal) {
   const homes = Object.fromEntries(properties.map(p => [p.building_id,p.address]));
   const host = el('div', { class:'board' });
+  const views = trackBoardViews(host, signal, id => api(path + '/' + id + '/view', { method: 'POST' }));
   const error = el('div');
   main.append(el('h1', {}, 'Объявления'), error, host);
   const search = el('input', { type:'search', placeholder:'Что ищете?' });
@@ -47,6 +56,7 @@ export async function renderBoard(main, properties, person) {
   function show(...nodes) {
     host.replaceChildren(...nodes.filter(node => node != null && node !== false));
     main.closest('main')?.scrollIntoView();
+    views.refresh();
   }
   function tab(own) {
     mine = own;
@@ -75,8 +85,9 @@ export async function renderBoard(main, properties, person) {
   async function detail(id) {
     const ticket=++seq;
     const a=await api(path+'/'+id);
-    if (!a.mine) await api(path+'/'+id+'/view',{method:'POST'});
-    if (ticket===seq) show(btn('← К списку',list),card(a,true));
+    if (ticket !== seq || signal.aborted) return;
+    show(btn('← К списку',list),card(a,true));
+    if (!a.mine) views.record(id);
   }
   function card(a,full) {
     const url=path+'/'+a.id;
@@ -90,13 +101,13 @@ export async function renderBoard(main, properties, person) {
       phone && el('a', { href:'tel:'+phone.replaceAll(' ', '') }, phone),
       a.telegram && el('a', { href:'https://t.me/'+a.telegram, target:'_blank', rel:'noreferrer' }, '@'+a.telegram),
     );
-    return el('article',{class:'resident-request-card'},[
+    return el('article',{class:'resident-request-card', 'data-view-id': !full && !a.mine ? a.id : null},[
       el('small',{},[categories[a.category],kinds[a.kind],date(a.published_at)].join(' · ')),
       el('h2',{},full?a.title:btn(a.title,()=>detail(a.id))),
       el('strong',{},price(a)),
       el('p',{class:'board-text'},full||a.description.length<=140?a.description:a.description.slice(0,140)+'…'),
       el('small',{},a.name+' · '+a.address),
-      a.mine && el('p',{},[states[a.status],a.status==='active'?'до '+date(a.expires_at):null,a.hidden_reason,'Просмотров '+a.views].filter(Boolean).join(' · ')),
+      a.mine && el('p',{},[states[a.status],a.status==='active'?'до '+date(a.expires_at):null,a.hidden_reason].filter(Boolean).join(' · ')),
       contacts,
       !full && btn('Подробнее',()=>detail(a.id)),
       full && !a.mine && btn('Пожаловаться',async()=>{
@@ -109,6 +120,7 @@ export async function renderBoard(main, properties, person) {
         a.status==='active' && command('Снять с публикации','withdraw'),
         a.status==='active' && command('Продлить на 30 дней','renew'),
         ['expired','withdrawn'].includes(a.status) && command('Опубликовать снова','publish'),command('Удалить')),
+      a.mine && viewCounter(a.views),
     ]);
   }
   async function edit(a) {

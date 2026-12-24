@@ -1,4 +1,4 @@
-import { renderBoard } from './board.js?v=2';
+import { renderBoard } from './board.js?v=3';
 import { navIcon } from './navIcons.js';
 import { renderResidentRequests } from './residentRequests.js';
 import { renderGateAccess } from './gate.js';
@@ -287,7 +287,7 @@ async function render() {
     if (page === 'debts') renderDebts(main, debts);
     else if (page === 'payments') await renderPayments(main);
     else if (page === 'access') await renderGateAccess(main, me, shellEvents.signal);
-    else if (page === 'board') await renderBoard(main, properties, me.person);
+    else if (page === 'board') await renderBoard(main, properties, me.person, shellEvents.signal);
     else if (page === 'requests') await renderResidentRequests(main, properties, me.person);
     else if (page === 'vehicles') await renderVehicles(main);
     else if (page === 'profile') renderProfile(main, me);

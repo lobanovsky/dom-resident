@@ -337,3 +337,6 @@ select { font: inherit; }
   font-size: .75rem;
   font-weight: 700;
 }
+
+.board-views { display: flex; width: fit-content; margin: 10px 0 0 auto; align-items: center; gap: 5px; font-size: .85rem; color: var(--muted); }
+.board-views svg { display: block; }
